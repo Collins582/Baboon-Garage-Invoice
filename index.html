@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baboon Auto Garage - Invoice Maker</title>
+<style>
+  *{box-sizing:border-box;font-family:Arial,sans-serif}
+  body{margin:0;background:#f2f2f2;padding:12px}
+  .card{max-width:850px;margin:auto;background:white;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.12)}
+  .header{background:#111;color:white;padding:20px;display:flex;gap:14px;align-items:center}
+  .header img{width:75px;height:75px;border-radius:50%;object-fit:cover;border:3px solid #ffa500;background:#ffa500}
+  .header h1{color:#ffa500;margin:0;font-size:24px;line-height:1.1}
+  .header p{margin:3px 0;color:#ccc;font-size:12px}
+  .body{padding:16px}
+  input{width:100%;padding:12px;margin:5px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  /* ITEMS AS ROWS - NO BOX */
+  .items-header{display:flex;gap:8px;font-size:12px;font-weight:bold;color:#555;padding:0 2px}
+  .items-header span:nth-child(1){flex:2}
+  .items-header span:nth-child(2){flex:1}
+  .items-header span:nth-child(3){flex:1}
+  .items-header span:nth-child(4){width:38px}
+  .item{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;background:none;border-left:none;border-right:none;border-top:none;border-radius:0}
+  .item input{margin:0}
+  .item input:nth-child(1){flex:2}
+  .item input:nth-child(2){flex:1}
+  .item input:nth-child(3){flex:1}
+  .item .del{width:38px;padding:12px 0}
+  button{border:0;padding:12px 14px;border-radius:10px;font-weight:bold;cursor:pointer}
+  .add{background:#ffa500;width:100%;margin-top:12px;font-size:16px}
+  .del{background:#ff4444;color:white}
+  .total{background:#111;color:white;padding:16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .total b{color:#ffa500;font-size:24px}
+  .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .print{background:#111;color:white;flex:1}
+  .whatsapp{background:#25D366;color:white;flex:1}
+  .save{background:#007bff;color:white;flex:1}
+  .clear{background:#eee;flex:1}
+  .history-item{background:#f9f9f9;border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .history-item b{font-size:14px}
+  .history-item span{font-size:12px;color:#666}
+  .logo-upload{font-size:12px;background:#222;color:white;padding:8px;border-radius:8px;display:inline-block;margin-top:6px}
+  @media print{body{background:white;padding:0} .no-print{display:none!important} .card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <img id="logoImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Ccircle cx='75' cy='75' r='75' fill='%23ffa500'/%3E%3Ccircle cx='52' cy='58' r='22' fill='%23111'/%3E%3Ccircle cx='98' cy='58' r='22' fill='%23111'/%3E%3Ccircle cx='75' cy='82' r='30' fill='%23ffcc99'/%3E%3Cellipse cx='75' cy='88' rx='18' ry='14' fill='%23111'/%3E%3Ccircle cx='52' cy='58' r='6' fill='white'/%3E%3Ccircle cx='98' cy='58' r='6' fill='white'/%3E%3Ctext x='75' y='138' text-anchor='middle' font-size='18' font-weight='bold' fill='%23111' font-family='Arial'%3EBABOON%3C/text%3E%3C/svg%3E" alt="Baboon Logo">
+    <div>
+      <h1>BABOON AUTO GARAGE</h1>
+      <p>Professional • Reliable • Affordable</p>
+      <p>Subaru | Toyota | Volkswagen | Ford & Others</p>
+      <p>Mon - Sun 8:00 AM - 9:30 PM • +254 729 917 202</p>
+      <label class="logo-upload no-print">📸 Change Logo <input type="file" id="logoInput" accept="image/*" hidden></label>
+    </div>
+  </div>
+  <div class="body">
+    <div style="display:flex;gap:8px" class="no-print">
+      <button onclick="showTab('invoice')" id="tabBtnInvoice" style="background:#111;color:white;flex:1">🧾 New Invoice</button>
+      <button onclick="showTab('history')" id="tabBtnHistory" style="background:#eee;flex:1">📁 History (<span id="historyCount">0</span>)</button>
+    </div>
+    <div id="tabInvoice">
+      <h2 style="margin:12px 0 0">ESTIMATE / INVOICE</h2>
+      <div class="row">
+        <input id="customer" placeholder="Customer Name - e.g. Mr. Nala">
+        <input id="vehicle" placeholder="Vehicle - e.g. Subaru">
+      </div>
+      <div class="row">
+        <input id="date" type="date">
+        <input id="invoiceNo" placeholder="Invoice No - BAG-001">
+      </div>
+      <h3>Items</h3>
+      <div class="items-header no-print"><span>ITEM NAME</span><span>QTY</span><span>PRICE (Ksh)</span><span></span></div>
+      <div id="items"></div>
+      <button class="add no-print" onclick="addItem()">+ Add Item</button>
+      <div class="row" style="margin-top:12px">
+        <input id="discount" type="number" placeholder="Discount (Ksh)" value="0" oninput="calc()">
+        <input id="notes" placeholder="Notes - e.g. Genuine parts used">
+      </div>
+      <div class="total"><span>TOTAL</span><b id="totalDisplay">Ksh 0</b></div>
+      <div class="actions no-print">
+        <button class="save" onclick="saveInvoice()">💾 Save Invoice</button>
+        <button class="print" onclick="window.print()">🖨️ Print / PDF</button>
+        <button class="whatsapp" onclick="shareWhatsApp()">📲 WhatsApp</button>
+        <button class="clear" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+    <div id="tabHistory" style="display:none">
+      <input id="searchHistory" placeholder="🔍 Search customer, vehicle, invoice no..." oninput="renderHistory()">
+      <div id="historyList" style="margin-top:10px"></div>
+      <button onclick="clearHistory()" style="background:#ff4444;color:white;width:100%;margin-top:10px">Delete All History</button>
+    </div>
+    <p style="text-align:center;color:#888;font-size:12px">Baboon Auto Garage • Karibu Sana! • Thank you for choosing us.</p>
+  </div>
+</div>
+<script>
+let itemsDiv = document.getElementById('items');
+document.getElementById('date').valueAsDate = new Date();
+let savedLogo = localStorage.getItem('baboon_logo');
+if(savedLogo) document.getElementById('logoImg').src = savedLogo;
+document.getElementById('logoInput').addEventListener('change', e=>{
+  let file = e.target.files[0];
+  if(!file) return;
+  let reader = new FileReader();
+  reader.onload = ev=>{
+    document.getElementById('logoImg').src = ev.target.result;
+    localStorage.setItem('baboon_logo', ev.target.result);
+    alert('Logo saved! It will show on every invoice.');
+  };
+  reader.readAsDataURL(file);
+});
+function addItem(name='', qty='', price=''){
+  let div=document.createElement('div');
+  div.className='item';
+  div.innerHTML=`<input placeholder="Item Name - e.g. Brake Pads" value="${name}" oninput="calc()">
+  <input type="number" placeholder="Qty" value="${qty}" oninput="calc()">
+  <input type="number" placeholder="Price" value="${price}" oninput="calc()">
+  <button class="del no-print" onclick="this.parentElement.remove();calc()">X</button>`;
+  itemsDiv.appendChild(div); calc();
+}
+function calc(){
+  let total=0;
+  document.querySelectorAll('.item').forEach(el=>{
+    let i=el.querySelectorAll('input');
+    total += (parseFloat(i[1].value)||0)*(parseFloat(i[2].value)||0);
+  });
+  let disc=parseFloat(document.getElementById('discount').value)||0;
+  total-=disc;
+  document.getElementById('totalDisplay').innerText='Ksh '+total.toLocaleString();
+  return total;
+}
+function getData(){
+  let items=[];
+  document.querySelectorAll('.item').forEach(el=>{
+    let i=el.querySelectorAll('input');
+    if(i[0].value) items.push({name:i[0].value,qty:i[1].value,price:i[2].value});
+  });
+  return {customer:document.getElementById('customer').value, vehicle:document.getElementById('vehicle').value, date:document.getElementById('date').value, no:document.getElementById('invoiceNo').value, items, total:calc(), notes:document.getElementById('notes').value, savedAt: new Date().toLocaleString()};
+}
+function saveInvoice(){
+  let data=getData();
+  if(!data.customer){ alert('Add customer name first!'); return; }
+  let all=JSON.parse(localStorage.getItem('baboon_invoices')||'[]');
+  all.unshift(data);
+  localStorage.setItem('baboon_invoices', JSON.stringify(all));
+  alert('Saved! '+data.customer+' - '+document.getElementById('totalDisplay').innerText);
+  renderHistory();
+}
+function renderHistory(){
+  let all=JSON.parse(localStorage.getItem('baboon_invoices')||'[]');
+  let q=(document.getElementById('searchHistory').value||'').toLowerCase();
+  let filtered=all.filter(x=> (x.customer+' '+x.vehicle+' '+x.no).toLowerCase().includes(q));
+  document.getElementById('historyCount').innerText=all.length;
+  let list=document.getElementById('historyList');
+  if(!filtered.length){ list.innerHTML='<p style="text-align:center;color:#888">No invoices yet. Save one to see it here.</p>'; return; }
+  list.innerHTML=filtered.map((x,idx)=>`
+    <div class="history-item">
+      <div><b>🔧 ${x.customer} - ${x.vehicle}</b><br><span>${x.no} • ${x.date} • ${x.savedAt}</span><br><span>${x.items.length} items</span></div>
+      <div style="text-align:right"><b>Ksh ${x.total.toLocaleString()}</b><br>
+      <button onclick="loadInvoice(${all.indexOf(x)})" style="background:#111;color:white;padding:6px 10px;font-size:12px">Load</button>
+      <button onclick="deleteInvoice(${all.indexOf(x)})" style="background:#ff4444;color:white;padding:6px 10px;font-size:12px">Del</button></div>
+    </div>`).join('');
+}
+function loadInvoice(index){
+  let all=JSON.parse(localStorage.getItem('baboon_invoices')||'[]');
+  let x=all[index]; if(!x) return;
+  document.getElementById('customer').value=x.customer;
+  document.getElementById('vehicle').value=x.vehicle;
+  document.getElementById('date').value=x.date;
+  document.getElementById('invoiceNo').value=x.no;
+  document.getElementById('notes').value=x.notes||'';
+  itemsDiv.innerHTML='';
+  x.items.forEach(i=> addItem(i.name,i.qty,i.price));
+  showTab('invoice');
+  window.scrollTo(0,0);
+}
+function deleteInvoice(index){
+  let all=JSON.parse(localStorage.getItem('baboon_invoices')||'[]');
+  all.splice(index,1);
+  localStorage.setItem('baboon_invoices', JSON.stringify(all));
+  renderHistory();
+}
+function clearHistory(){ if(confirm('Delete ALL history?')){ localStorage.removeItem('baboon_invoices'); renderHistory(); } }
+function showTab(tab){
+  document.getElementById('tabInvoice').style.display = tab==='invoice'?'block':'none';
+  document.getElementById('tabHistory').style.display = tab==='history'?'block':'none';
+  document.getElementById('tabBtnInvoice').style.background = tab==='invoice'?'#111':'#eee';
+  document.getElementById('tabBtnInvoice').style.color = tab==='invoice'?'white':'black';
+  document.getElementById('tabBtnHistory').style.background = tab==='history'?'#111':'#eee';
+  document.getElementById('tabBtnHistory').style.color = tab==='history'?'white':'black';
+  if(tab==='history') renderHistory();
+}
+function clearAll(){ itemsDiv.innerHTML=''; addItem(); document.getElementById('customer').value=''; document.getElementById('vehicle').value=''; calc(); }
+function shareWhatsApp(){
+  let data=getData();
+  let msg=`Hello ${data.customer},%0A%0A*BABOON AUTO GARAGE - INVOICE*%0AVehicle: ${data.vehicle}%0A%0A`;
+  data.items.forEach(i=>{ msg+=`- ${i.name} x${i.qty} = Ksh ${(i.qty*i.price).toLocaleString()}%0A`; });
+  msg+=`%0A*TOTAL: Ksh ${data.total.toLocaleString()}*%0A%0AThank you!`;
+  window.open('https://wa.me/?text='+msg,'_blank');
+}
+addItem();
+renderHistory();
+</script>
+</body>
+</html>
